@@ -152,8 +152,11 @@ const TYPES={man:{l:'어른 (남)',off:0,kid:false,hair:'short'},woman:{l:'어�
 const SENS={hot:{l:'더위 많이 탐',off:2},normal:{l:'보통',off:0},cold:{l:'추위 많이 탐',off:-2}};
 
 let family=load('wo-family',[
- {name:'나',type:'man',sens:'normal'},{name:'아내',type:'woman',sens:'cold'},
- {name:'첫째',type:'school',sens:'normal'},{name:'둘째',type:'child',sens:'normal'}]);
+ {name:'경준',type:'man',sens:'normal'},{name:'이슬',type:'woman',sens:'cold'},
+ {name:'다훈',type:'school',sens:'normal'},{name:'시훈',type:'child',sens:'normal'}]);
+// 예전 기본 이름(나/아내/첫째/둘째)이 그대로 저장돼 있으면 새 이름으로 바꿈
+{const old={'나':'경준','아내':'이슬','첫째':'다훈','둘째':'시훈'};
+ if(family.some(m=>old[m.name])){family=family.map(m=>old[m.name]?{...m,name:old[m.name]}:m);save('wo-family',family)}}
 let loc=load('wo-loc',null);       // {lat,lon,name}
 let data=load('wo-data',null);     // last fetched weather
 let day=new Date().getHours()>=19?1:0;
