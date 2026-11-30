@@ -46,7 +46,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 .hours b{font-size:16px;font-variant-numeric:tabular-nums}
 .hours svg{width:26px;height:26px}
 .hours i{font-style:normal;font-size:12px;opacity:.85;min-height:16px}
-.acts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
+.acts{display:grid;grid-template-columns:1fr;gap:8px;margin-top:14px}
 .acts button{background:#fff;color:#141821;border-radius:14px;min-height:48px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:8px}
 .acts svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .status{font-size:13px;opacity:.85;margin-top:10px}
@@ -106,7 +106,6 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
     <div class="facts" id="facts"></div>
     <div class="hours" id="hours"></div>
     <div class="acts">
-      <button id="speak"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4zM16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>읽어주기</button>
       <button id="share"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 8l5-5 5 5M5 14v5h14v-5"/></svg>카톡으로 보내기</button>
     </div>
     <div class="status" id="status"></div>
@@ -115,7 +114,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
   <main class="gut">
     <div class="sec"><h1 id="secT">오늘 이렇게 입어요</h1><button class="link" id="setBtn2">가족 편집</button></div>
     <div class="cards" id="cards"></div>
-    <p class="note">아침(7–9시) 체감온도를 기준으로 고르고, 낮에 많이 오르면 벗기 쉽게 입으라고 알려 줍니다. 영아는 어른보다 한 겹 더, 초등학생은 활동량이 많아 조금 가볍게 계산해요. 날씨·미세먼지: Open-Meteo.</p>
+    <p class="note">아침(7–9시)과 낮(11–16시) 기온을 함께 따져 하루 종일 무난한 옷을 고르고, 바람이 세면 조금 더 춥게 계산해요. 아침이 많이 추우면 한 겹 더하라고 따로 알려 줍니다. 영아는 어른보다 한 겹 더, 초등학생은 활동량이 많아 조금 가볍게 계산해요. 날씨·미세먼지: Open-Meteo.</p>
   </main>
 </div>
 
@@ -141,15 +140,15 @@ const B=[
  {t:12,c:'#1a949c',l:'쌀쌀한 날',top:'knit',outer:'jacket',bot:'pants',
   a:['자켓','가디건','야상','스타킹','청바지'],k:['맨투맨','긴바지','바람막이·경량 점퍼'],ko:'jacket'},
  {t:9,c:'#2c7bc6',l:'꽤 추운 날',top:'knit',outer:'trench',bot:'pants',
-  a:['트렌치코트','야상','니트','청바지'],k:['도톰한 맨투맨','기모 바지','점퍼'],ko:'jacket'},
+  a:['트렌치코트','야상','니트','청바지'],k:['맨투맨','긴바지','점퍼·바람막이'],ko:'jacket'},
  {t:5,c:'#3459bd',l:'추운 날',top:'knit',outer:'coat',bot:'pants',
-  a:['울 코트','가죽 자켓','히트텍','니트','기모 바지'],k:['내복','기모 맨투맨','기모 바지','두툼한 점퍼'],ko:'padding'},
+  a:['울 코트','니트','청바지·슬랙스'],k:['도톰한 맨투맨','기모 바지','경량 패딩·점퍼'],ko:'jacket'},
  {t:-99,c:'#27338a',l:'한겨울',top:'knit',outer:'padding',bot:'pants',
   a:['패딩','두꺼운 코트','히트텍','기모 바지'],k:['내복','기모 맨투맨','기모 바지','두꺼운 패딩','넥워머'],ko:'padding'}
 ];
 const band=f=>B.find(b=>Math.round(f)>=b.t);
 const TYPES={man:{l:'어른 (남)',off:0,kid:false,hair:'short'},woman:{l:'어른 (여)',off:0,kid:false,hair:'long'},
- school:{l:'초등학생',off:1,kid:true,hair:'short'},child:{l:'유아 (3~6세)',off:-1,kid:true,hair:'short'},baby:{l:'영아 (0~2세)',off:-3,kid:true,hair:'short'}};
+ school:{l:'초등학생',off:1,kid:true,hair:'short'},child:{l:'유아 (3~6세)',off:0,kid:true,hair:'short'},baby:{l:'영아 (0~2세)',off:-2,kid:true,hair:'short'}};
 const SENS={hot:{l:'더위 많이 탐',off:2},normal:{l:'보통',off:0},cold:{l:'추위 많이 탐',off:-2}};
 
 let family=load('wo-family',[
@@ -217,8 +216,8 @@ const pmGrade=(pm10,pm25)=>{if(pm10==null&&pm25==null)return null;
 function summarize(d){
  const H=d.w.hourly,o=day*24,hr=i=>H.time[o+i];
  const range=(a,b,k)=>H[k].slice(o+a,o+b+1).filter(v=>v!=null);
- const am=Math.min(...range(7,9,'apparent_temperature')),pm=Math.max(...range(11,16,'apparent_temperature')),
-  eve=Math.min(...range(18,21,'apparent_temperature'));
+ const avg=a=>a.reduce((x,y)=>x+y,0)/a.length;
+ const am=avg(range(7,9,'temperature_2m')),pm=Math.max(...range(11,16,'temperature_2m')),eve=avg(range(18,20,'temperature_2m'));
  const pop=Math.max(0,...range(7,21,'precipitation_probability'));
  const codes=range(7,21,'weather_code'),code=d.w.daily.weather_code[day];
  const wetCode=codes.find(c=>c>=51)??null;
@@ -228,34 +227,37 @@ function summarize(d){
  if(d.a&&d.a.hourly){const A=d.a.hourly,ao=A.time.indexOf(hr(0));if(ao>=0){
   const mx=k=>Math.max(...A[k].slice(ao+7,ao+22).filter(v=>v!=null));pmv=pmGrade(mx('pm10'),mx('pm2_5'))}}
  const snow=wetCode!=null&&skyOf(wetCode)==='snow';
- return {am,pm,eve,pop,code,wind,pmv,rh,uv:d.w.daily.uv_index_max?.[day]??0,
+ const wp=wind>=7?2:wind>=5?1:0;
+ return {am,pm,eve,wp,rep:.35*am+.65*pm-wp,pop,code,wind,pmv,rh,uv:d.w.daily.uv_index_max?.[day]??0,
   hi:d.w.daily.temperature_2m_max[day],lo:d.w.daily.temperature_2m_min[day],
   rain:pop>=50||(wetCode!=null&&pop>=30),snow,hours:[6,9,12,15,18,21].map(h=>({h,t:H.temperature_2m[o+h],c:H.weather_code[o+h],p:H.precipitation_probability[o+h]}))};
 }
 
 function outfit(m,W){
  const T=TYPES[m.type]||TYPES.man,off=T.off+(SENS[m.sens]||SENS.normal).off;
- const fAm=W.am+off,fPm=W.pm+off,b=band(fAm),bPm=band(fPm),gap=B.indexOf(b)-B.indexOf(bPm);
+ const f=W.rep+off,fAm=W.am+off-W.wp,fPm=W.pm+off,b=band(f),bi=B.indexOf(b);
+ const colder=B.indexOf(band(fAm))-bi,warmer=bi-B.indexOf(band(fPm));
  const wear=[...(T.kid?b.k:b.a)];
  const bring=[];let tip='';
  const young=m.type==='child'||m.type==='baby';
  if(W.rain||W.snow){if(young)bring.push('우비','장화');else bring.push('우산');}
  else if(W.pop>=30)bring.push(young?'우비':'접이식 우산');
  if(W.snow&&!young)bring.push('미끄럼 방지 신발');
- if(fAm<=4)bring.push(T.kid?'넥워머':'목도리');
- if(fAm<=0)bring.push(T.kid?'털모자':'장갑','장갑');
- if(fAm<=-3&&!T.kid)bring.push('핫팩');
+ if(fAm<=3)bring.push(T.kid?'넥워머':'목도리');
+ if(fAm<=-2)bring.push(T.kid?'털모자':'장갑','장갑');
+ if(fAm<=-5&&!T.kid)bring.push('핫팩');
  if(W.pmv&&W.pmv.g>=2)bring.push(T.kid?'어린이용 마스크':'KF94 마스크');
  if(W.uv>=6&&!W.rain)bring.push('선크림','모자');
  if(W.code<=1&&fPm>=22&&!T.kid)bring.push('선글라스');
  if(fPm>=26&&T.kid)bring.push('물병');
  if(T.kid&&(W.rain||W.snow))bring.push('여벌 양말');
- if(gap>=2)tip=`낮엔 체감 ${Math.round(fPm)}°까지 올라가요. ${T.kid?'겉옷을 벗기 쉽게 입혀':'안에 얇게 입고 겉옷은 벗을 수 있게 하'}세요.`;
- else if(W.eve+off<fAm-3)tip=`저녁엔 ${Math.round(W.eve+off)}°로 쌀쌀해져요. 늦게 들어오면 겉옷을 챙기세요.`;
- else if(m.type==='baby'&&fAm<12)tip='유모차엔 담요나 방풍 커버를 씌워 주세요.';
- return {b,fAm,wear,bring:[...new Set(bring)].filter(x=>!wear.includes(x)),tip,
-  fig:{kid:T.kid,hair:T.hair,top:b.top,outer:T.kid?b.ko:b.outer,bot:b.bot,boots:fAm<=4||W.snow||(young&&W.rain),rainboots:young&&W.rain,
-   scarf:fAm<=4&&!T.kid,gloves:fAm<=0,beanie:fAm<=-3||(T.kid&&fAm<=0),umbrella:!young&&(W.rain||W.snow),raincoat:young&&W.rain,
+ if(colder>=2)tip=T.kid?`등원길엔 ${Math.round(fAm)}°로 추워요. 조끼나 넥워머를 더해 주고 낮엔 벗기세요.`:`아침엔 ${Math.round(fAm)}°로 추워요. 출근길엔 한 겹 더 걸치고 낮엔 벗으세요.`;
+ else if(warmer>=1&&fPm-f>=3)tip=`낮엔 ${Math.round(fPm)}°까지 올라가요. ${T.kid?'겉옷을 벗기 쉽게 입혀':'안에 얇게 입고 겉옷은 벗을 수 있게 하'}세요.`;
+ else if(W.eve+off<f-5)tip=`저녁엔 ${Math.round(W.eve+off)}°로 쌀쌀해져요. 늦게 들어오면 겉옷을 챙기세요.`;
+ else if(m.type==='baby'&&f<12)tip='유모차엔 담요나 방풍 커버를 씌워 주세요.';
+ return {b,f,wear,bring:[...new Set(bring)].filter(x=>!wear.includes(x)),tip,
+  fig:{kid:T.kid,hair:T.hair,top:b.top,outer:T.kid?b.ko:b.outer,bot:b.bot,boots:f<=4||W.snow||(young&&W.rain),rainboots:young&&W.rain,
+   scarf:fAm<=3&&!T.kid,gloves:fAm<=-2,beanie:fAm<=-5||(T.kid&&fAm<=-2),umbrella:!young&&(W.rain||W.snow),raincoat:young&&W.rain,
    mask:W.pmv&&W.pmv.g>=2,cap:!W.rain&&W.uv>=6&&fPm>=22}};
 }
 
@@ -265,12 +267,12 @@ function render(){
  $('place').textContent=loc?.name||'위치를 정해 주세요';
  $('secT').textContent=(day?'내일':'오늘')+' 이렇게 입어요';
  if(!data){$('cards').innerHTML='<div class="empty">위치를 허용하거나, 위쪽 위치 이름을 눌러 도시를 검색하세요.</div>';return}
- const W=summarize(data),top=band(W.am);
+ const W=summarize(data),top=band(W.rep);
  document.documentElement.style.setProperty('--band',top.c);
  document.querySelector('meta[name=theme-color]').content=top.c;
- $('temp').textContent=Math.round(W.am)+'°';
- $('sky').textContent=`${day?'내일':'오늘'} ${skyKo(W.code)} · ${top.l}`;
- $('range').textContent=`아침 체감 ${Math.round(W.am)}° → 낮 ${Math.round(W.pm)}° · 최저 ${Math.round(W.lo)}° 최고 ${Math.round(W.hi)}°`;
+ $('temp').textContent=Math.round(W.pm)+'°';
+ $('sky').textContent=`${day?'내일':'오늘'} ${skyKo(W.code)} · 낮 최고`;
+ $('range').textContent=`아침 ${Math.round(W.am)}° → 낮 ${Math.round(W.pm)}° → 저녁 ${Math.round(W.eve)}° · ${top.l}`;
  const facts=[];
  const when=h=>h<12?`오전 ${h}시`:h===12?'낮 12시':`오후 ${h-12}시`;
  facts.push(`<span class="${W.rain||W.snow?'warn':''}">${W.snow?'눈':'비'} ${W.pop}%${W.rh!=null&&W.rh>7?' · '+when(W.rh)+'부터':''}</span>`);
@@ -285,15 +287,15 @@ function render(){
  $('cards').innerHTML=outs.length?outs.map(({m,r})=>`<article class="card" style="--c:${r.b.c}">
    <div class="fig"><svg viewBox="40 -20 160 330" preserveAspectRatio="xMidYMax meet">${figure(r.fig)}</svg></div>
    <div class="info">
-    <div class="who"><b>${esc(m.name)}</b><small>${esc(TYPES[m.type]?.l||'')} · 체감 ${Math.round(r.fAm)}°</small></div>
+    <div class="who"><b>${esc(m.name)}</b><small>${esc(TYPES[m.type]?.l||'')} · 옷차림 기준 ${Math.round(r.f)}°</small></div>
     <div class="chips">${r.wear.map(x=>`<span>${esc(x)}</span>`).join('')}</div>
     ${r.bring.length?`<div class="chips">${r.bring.map(x=>`<span class="alt">+ ${esc(x)}</span>`).join('')}</div>`:''}
     ${r.tip?`<p class="tip">${esc(r.tip)}</p>`:''}
    </div></article>`).join(''):'<div class="empty">가족 편집에서 사람을 추가하세요.</div>';
 
- // 읽어주기/공유용 문장
+ // 공유용 문장
  const jo=(a,n)=>a.slice(0,n).join(', ');
- let t=`${day?'내일':'오늘'} ${loc?.name||''} 날씨는 ${skyKo(W.code)}이고, 아침 체감 ${Math.round(W.am)}도에서 낮 ${Math.round(W.pm)}도까지 올라가요.`;
+ let t=`${day?'내일':'오늘'} ${loc?.name||''} 날씨는 ${skyKo(W.code)}이고, 아침 ${Math.round(W.am)}도에서 낮 ${Math.round(W.pm)}도까지 올라가요.`;
  if(W.rain||W.snow)t+=` ${W.rh!=null&&W.rh>7?when(W.rh)+'부터 ':''}${W.snow?'눈':'비'} 올 확률이 ${W.pop}%예요.`;
  if(W.pmv&&W.pmv.g>=2)t+=` 미세먼지가 ${W.pmv.l}이라 마스크를 챙기세요.`;
  if(W.hi-W.lo>=10)t+=` 일교차가 커요.`;
@@ -368,12 +370,6 @@ $('days').onclick=e=>{const d=e.target.closest('button')?.dataset.d;if(d!=null){
 $('placeBtn').onclick=openLoc;
 $('setBtn').onclick=openFamily;$('setBtn2').onclick=openFamily;
 $('refresh').onclick=()=>loc?fetchWeather():gps();
-$('speak').onclick=()=>{
- if(!('speechSynthesis' in window)||!lastText){toast('이 기기에선 읽어주기를 쓸 수 없어요');return}
- speechSynthesis.cancel();
- const u=new SpeechSynthesisUtterance(lastText.replace(/\n/g,'. ').replace(/: /g,'는 ').replace(/\(\+/g,', 챙길 것 ').replace(/\)/g,''));
- u.lang='ko-KR';u.rate=1;speechSynthesis.speak(u);
-};
 $('share').onclick=async()=>{
  if(!lastText)return;
  const text='[오늘 뭐 입지]\n'+lastText;
