@@ -160,7 +160,7 @@ const TYPES={man:{l:'어른 (남)',off:0,kid:false,hair:'short'},woman:{l:'어�
 const SENS={hot:{l:'더위 많이 탐',off:2},normal:{l:'보통',off:0},cold:{l:'추위 많이 탐',off:-2}};
 
 const MY={
- '이슬':['가죽잠바','에르노 경량패딩','털 달린 검은 패딩','최대한 두꺼운 패딩'],
+ '이슬':['가죽잠바','에르노 경량패딩','털 달린 검은 숏패딩','최대한 두꺼운 패딩'],
  '다훈':['초록색 잠바','초록색 잠바','검은색 패딩','검은색 패딩'],
  '시훈':['흰색 잠바','흰색 잠바','검은색 패딩','검은색 패딩']};
 let family=load('wo-family',[
@@ -169,6 +169,7 @@ let family=load('wo-family',[
 // 예전 기본 이름(나/아내/첫째/둘째)이 그대로 저장돼 있으면 새 이름으로 바꿈
 {const old={'나':'경준','아내':'이슬','첫째':'다훈','둘째':'시훈'};
  if(family.some(m=>old[m.name])){family=family.map(m=>old[m.name]?{...m,name:old[m.name]}:m);save('wo-family',family)}
+ if(family.some(m=>m.outs&&m.outs.includes('털 달린 검은 패딩'))){family=family.map(m=>m.outs?{...m,outs:m.outs.map(x=>x==='털 달린 검은 패딩'?'털 달린 검은 숏패딩':x)}:m);save('wo-family',family)}
  if(family.some(m=>!m.outs&&MY[m.name])){family=family.map(m=>!m.outs&&MY[m.name]?{...m,outs:[...MY[m.name]]}:m);save('wo-family',family)}}
 let loc=load('wo-loc',null);       // {lat,lon,name}
 let data=load('wo-data',null);     // last fetched weather
@@ -198,8 +199,10 @@ function figure(o){
  }
  if(o.outer==='padding'){
   g+=`<path d="M90 92 L70 178 L90 184 L102 104Z M150 92 L170 178 L150 184 L138 104Z" fill="${oc2}"/>`;
-  g+=`<path d="M84 90 Q120 74 156 90 L160 236 Q120 244 80 236Z" fill="${oc2}"/><line x1="120" y1="84" x2="120" y2="240" stroke="rgba(255,255,255,.35)" stroke-width="2"/>`;
-  g+=`<g stroke="rgba(0,0,0,.28)" stroke-width="2" fill="none">${[118,146,174,202,226].map(y=>`<path d="M82 ${y} Q120 ${y+6} 158 ${y}"/>`).join('')}</g>`;
+  const L=o.plen||236;
+  g+=`<path d="M84 90 Q120 74 156 90 L160 ${L} Q120 ${L+8} 80 ${L}Z" fill="${oc2}"/><line x1="120" y1="84" x2="120" y2="${L+4}" stroke="rgba(255,255,255,.35)" stroke-width="2"/>`;
+  g+=`<g stroke="${oc2==='#1d2433'?'rgba(255,255,255,.18)':'rgba(0,0,0,.28)'}" stroke-width="2" fill="none">${[118,146,174,202,226,252,276].filter(y=>y<L-6).map(y=>`<path d="M82 ${y} Q120 ${y+6} 158 ${y}"/>`).join('')}</g>`;
+  if(o.fur)g+=`<g fill="#e8dfd2">${[[90,92],[99,87],[109,85],[120,85],[131,85],[141,87],[150,92]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="7"/>`).join('')}</g>`;
  }else if(o.outer){
   const len={cardigan:194,jacket:200,trench:256,coat:246}[o.outer];
   g+=`<path d="M91 92 L73 177 L88 181 L102 104Z M149 92 L167 177 L152 181 L138 104Z" fill="${oc2}"/>`;
@@ -275,7 +278,7 @@ function outfit(m,W){
  else if(W.eve+off<f-5)tip=`저녁엔 ${Math.round(W.eve+off)}°로 쌀쌀해져요. 늦게 들어오면 겉옷을 챙기세요.`;
  else if(m.type==='baby'&&f<12)tip='유모차엔 담요나 방풍 커버를 씌워 주세요.';
  return {b,f,wear,mine:!!mine,bring:[...new Set(bring)].filter(x=>!wear.includes(x)),tip,
-  fig:{kid:T.kid,hair:T.hair,top:b.top,outer:outName?(mine?shape(outName):b.outer||shape(outName)):null,oc:outName?tint(outName):null,bot:b.bot,boots:f<=4||W.snow||(young&&W.rain),rainboots:young&&W.rain,
+  fig:{kid:T.kid,hair:T.hair,top:b.top,outer:outName?(mine?shape(outName):b.outer||shape(outName)):null,oc:outName?tint(outName):null,plen:/숏|경량/.test(outName||'')?204:/롱|두꺼운/.test(outName||'')?272:236,fur:/털/.test(outName||''),bot:b.bot,boots:f<=4||W.snow||(young&&W.rain),rainboots:young&&W.rain,
    scarf:fAm<=3&&!T.kid,gloves:fAm<=-2,beanie:fAm<=-5||(T.kid&&fAm<=-2),umbrella:!young&&(W.rain||W.snow),raincoat:young&&W.rain,
    mask:W.pmv&&W.pmv.g>=2,cap:!W.rain&&W.uv>=6&&fPm>=22}};
 }
