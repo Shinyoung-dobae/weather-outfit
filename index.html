@@ -65,6 +65,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 .who small{color:var(--mute);font-size:13px}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chips span{padding:4px 10px;border-radius:999px;font-size:14px;font-weight:500;background:color-mix(in srgb,var(--c) 15%,var(--card));border:1px solid color-mix(in srgb,var(--c) 40%,transparent)}
+.chips span.mine{font-weight:700;background:var(--c);color:#fff;border-color:var(--c)}
 .chips span.alt{background:none;border-color:var(--line)}
 .tip{font-size:14px;color:var(--mute);margin:0}
 .note{font-size:13px;color:var(--mute);margin:18px 0 0}
@@ -82,6 +83,9 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 .m .del{grid-row:1;grid-column:3;color:#c62828;font-size:14px;font-weight:700}
 .m select{padding:10px 6px}
 .m select:last-of-type{grid-column:2/4}
+.outs{grid-column:1/-1;font-size:14px}
+.outs summary{color:var(--band);font-weight:700;padding:8px 0;cursor:pointer;min-height:40px}
+.outs label{display:grid;gap:4px;margin-top:8px;color:var(--mute)}
 .row2{display:flex;gap:8px;margin-top:12px}
 .btn{flex:1;min-height:48px;border-radius:14px;font-weight:700;border:1px solid var(--line)}
 .btn.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
@@ -114,7 +118,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
   <main class="gut">
     <div class="sec"><h1 id="secT">오늘 이렇게 입어요</h1><button class="link" id="setBtn2">가족 편집</button></div>
     <div class="cards" id="cards"></div>
-    <p class="note">아침(7–9시)과 낮(11–16시) 기온을 함께 따져 하루 종일 무난한 옷을 고르고, 바람이 세면 조금 더 춥게 계산해요. 아침이 많이 추우면 한 겹 더하라고 따로 알려 줍니다. 영아는 어른보다 한 겹 더, 초등학생은 활동량이 많아 조금 가볍게 계산해요. 날씨·미세먼지: Open-Meteo.</p>
+    <p class="note">아침(7–9시)과 낮(11–16시) 기온을 함께 따져 하루 종일 무난한 옷을 고르고, 바람이 세면 조금 더 춥게 계산해요. 아침이 많이 추우면 한 겹 더하라고 따로 알려 줍니다. 영아는 어른보다 한 겹 더 입혀요. 추운 날 입을 겉옷은 가족 편집에서 사람마다 정할 수 있어요. 날씨·미세먼지: Open-Meteo.</p>
   </main>
 </div>
 
@@ -129,34 +133,43 @@ const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 
 // ---- 기온 구간 ----
 const B=[
- {t:28,c:'#e8602a',l:'한여름',top:'tank',outer:null,bot:'shorts',
-  a:['반팔 티','반바지','린넨 셔츠','원피스'],k:['반팔 티','반바지','통풍 잘 되는 면옷'],ko:null},
- {t:23,c:'#ee9318',l:'더운 날',top:'short',outer:null,bot:'shorts',
-  a:['반팔','얇은 셔츠','면바지','반바지'],k:['반팔 티','반바지나 얇은 바지','냉방 대비 얇은 가디건'],ko:null},
- {t:20,c:'#9aa823',l:'선선한 날',top:'long',outer:null,bot:'pants',
-  a:['긴팔 티','얇은 가디건','면바지','청바지'],k:['긴팔 티','얇은 긴바지','얇은 바람막이'],ko:null},
- {t:17,c:'#35a064',l:'가디건 날씨',top:'knit',outer:'cardigan',bot:'pants',
-  a:['얇은 니트','맨투맨','가디건','청바지'],k:['맨투맨','긴바지','얇은 점퍼나 조끼'],ko:'cardigan'},
- {t:12,c:'#1a949c',l:'쌀쌀한 날',top:'knit',outer:'jacket',bot:'pants',
-  a:['자켓','가디건','야상','스타킹','청바지'],k:['맨투맨','긴바지','바람막이·경량 점퍼'],ko:'jacket'},
- {t:9,c:'#2c7bc6',l:'꽤 추운 날',top:'knit',outer:'trench',bot:'pants',
-  a:['트렌치코트','야상','니트','청바지'],k:['맨투맨','긴바지','점퍼·바람막이'],ko:'jacket'},
- {t:5,c:'#3459bd',l:'추운 날',top:'knit',outer:'coat',bot:'pants',
-  a:['울 코트','니트','청바지·슬랙스'],k:['도톰한 맨투맨','기모 바지','경량 패딩·점퍼'],ko:'jacket'},
- {t:-99,c:'#27338a',l:'한겨울',top:'knit',outer:'padding',bot:'pants',
-  a:['패딩','두꺼운 코트','히트텍','기모 바지'],k:['내복','기모 맨투맨','기모 바지','두꺼운 패딩','넥워머'],ko:'padding'}
+ {t:28,c:'#e8602a',l:'한여름',lv:0,top:'tank',outer:null,bot:'shorts',
+  a:['반팔 티','반바지','린넨 셔츠'],k:['반팔 티','반바지','통풍 잘 되는 면옷'],ao:'',kout:''},
+ {t:23,c:'#ee9318',l:'더운 날',lv:0,top:'short',outer:null,bot:'shorts',
+  a:['반팔','얇은 셔츠','면바지'],k:['반팔 티','반바지나 얇은 바지'],ao:'',kout:''},
+ {t:20,c:'#9aa823',l:'선선한 날',lv:0,top:'long',outer:null,bot:'pants',
+  a:['긴팔 티','면바지·청바지'],k:['긴팔 티','얇은 긴바지'],ao:'얇은 가디건',kout:'얇은 바람막이'},
+ {t:16,c:'#35a064',l:'가디건 날씨',lv:0,top:'knit',outer:'cardigan',bot:'pants',
+  a:['얇은 니트·맨투맨','청바지'],k:['맨투맨','긴바지'],ao:'가디건',kout:'얇은 점퍼'},
+ {t:11,c:'#1a949c',l:'별로 안 추운 날',lv:1,top:'knit',outer:'jacket',bot:'pants',
+  a:['니트','청바지·슬랙스'],k:['맨투맨','긴바지'],ao:'자켓·트렌치코트',kout:'잠바'},
+ {t:6,c:'#2c7bc6',l:'꽤 추운 날',lv:2,top:'knit',outer:'padding',bot:'pants',
+  a:['니트','청바지·슬랙스'],k:['도톰한 맨투맨','기모 바지'],ao:'경량 패딩·코트',kout:'잠바'},
+ {t:1,c:'#3459bd',l:'많이 추운 날',lv:3,top:'knit',outer:'padding',bot:'pants',
+  a:['히트텍','니트','기모 바지'],k:['내복','기모 맨투맨','기모 바지'],ao:'패딩',kout:'패딩'},
+ {t:-99,c:'#27338a',l:'진짜 많이 추운 날',lv:4,top:'knit',outer:'padding',bot:'pants',
+  a:['히트텍','두꺼운 니트','기모 바지'],k:['내복','기모 맨투맨','기모 바지','넥워머'],ao:'두꺼운 롱패딩',kout:'두꺼운 패딩'}
 ];
+const LV=['','별로 안 추울 때','꽤 추울 때 (경량 패딩)','많이 추울 때','진짜 많이 추울 때'];
+// 겉옷 이름으로 그림 모양과 색 고르기
+const shape=n=>/패딩/.test(n)?'padding':/코트/.test(n)?'coat':/가디건/.test(n)?'cardigan':'jacket';
+const tint=n=>/검은|검정|블랙/.test(n)?'#1d2433':/흰|화이트|아이보리/.test(n)?'#f1f1ee':/초록|녹색|카키|그린/.test(n)?'#3f8a52':/베이지/.test(n)?'#d9c4a0':/갈색|브라운|가죽/.test(n)?'#5a3a2a':/빨간|레드/.test(n)?'#d23b3b':/파란|네이비|블루/.test(n)?'#2b4a8a':/회색|그레이/.test(n)?'#8a8f98':null;
 const band=f=>B.find(b=>Math.round(f)>=b.t);
 const TYPES={man:{l:'어른 (남)',off:0,kid:false,hair:'short'},woman:{l:'어른 (여)',off:0,kid:false,hair:'long'},
- school:{l:'초등학생',off:1,kid:true,hair:'short'},child:{l:'유아 (3~6세)',off:0,kid:true,hair:'short'},baby:{l:'영아 (0~2세)',off:-2,kid:true,hair:'short'}};
+ school:{l:'초등학생',off:0,kid:true,hair:'short'},child:{l:'유아 (3~6세)',off:0,kid:true,hair:'short'},baby:{l:'영아 (0~2세)',off:-2,kid:true,hair:'short'}};
 const SENS={hot:{l:'더위 많이 탐',off:2},normal:{l:'보통',off:0},cold:{l:'추위 많이 탐',off:-2}};
 
+const MY={
+ '이슬':['가죽잠바','에르노 경량패딩','털 달린 검은 패딩','최대한 두꺼운 패딩'],
+ '다훈':['초록색 잠바','초록색 잠바','검은색 패딩','검은색 패딩'],
+ '시훈':['흰색 잠바','흰색 잠바','검은색 패딩','검은색 패딩']};
 let family=load('wo-family',[
  {name:'경준',type:'man',sens:'normal'},{name:'이슬',type:'woman',sens:'cold'},
  {name:'다훈',type:'school',sens:'normal'},{name:'시훈',type:'child',sens:'normal'}]);
 // 예전 기본 이름(나/아내/첫째/둘째)이 그대로 저장돼 있으면 새 이름으로 바꿈
 {const old={'나':'경준','아내':'이슬','첫째':'다훈','둘째':'시훈'};
- if(family.some(m=>old[m.name])){family=family.map(m=>old[m.name]?{...m,name:old[m.name]}:m);save('wo-family',family)}}
+ if(family.some(m=>old[m.name])){family=family.map(m=>old[m.name]?{...m,name:old[m.name]}:m);save('wo-family',family)}
+ if(family.some(m=>!m.outs&&MY[m.name])){family=family.map(m=>!m.outs&&MY[m.name]?{...m,outs:[...MY[m.name]]}:m);save('wo-family',family)}}
 let loc=load('wo-loc',null);       // {lat,lon,name}
 let data=load('wo-data',null);     // last fetched weather
 let day=new Date().getHours()>=19?1:0;
@@ -165,6 +178,7 @@ let day=new Date().getHours()>=19?1:0;
 function figure(o){
  const skin='#f3c9a6',hair='#2b2420',botC=o.bot==='shorts'?'#3d5a80':'#2d3a4f';
  const oc={cardigan:'#e9d8b4',jacket:'#556b4f',trench:'#c8a874',coat:'#6b4a3a',padding:o.kid?'#e0533b':'#1d2433'}[o.outer];
+ const oc2=o.oc||oc;
  let g=`<ellipse cx="120" cy="300" rx="60" ry="8" fill="rgba(0,0,0,.18)"/>`;
  if(o.hair==='long')g+=`<path d="M93 58 Q92 104 102 112 L138 112 Q148 104 147 58Z" fill="${hair}"/>`;
  g+=`<path d="M92 94 L76 176 L87 178 L100 100Z M148 94 L164 176 L153 178 L140 100Z" fill="${skin}"/><circle cx="81" cy="182" r="6.5" fill="${skin}"/><circle cx="159" cy="182" r="6.5" fill="${skin}"/>`;
@@ -183,13 +197,13 @@ function figure(o){
   if(o.top!=='knit')g+=`<g stroke="#e3e8ef" stroke-width="3">${[110,124,138,152,166].map(y=>`<line x1="93" x2="147" y1="${y}" y2="${y}"/>`).join('')}</g>`;
  }
  if(o.outer==='padding'){
-  g+=`<path d="M90 92 L70 178 L90 184 L102 104Z M150 92 L170 178 L150 184 L138 104Z" fill="${oc}"/>`;
-  g+=`<path d="M84 90 Q120 74 156 90 L160 236 Q120 244 80 236Z" fill="${oc}"/><line x1="120" y1="84" x2="120" y2="240" stroke="rgba(255,255,255,.35)" stroke-width="2"/>`;
+  g+=`<path d="M90 92 L70 178 L90 184 L102 104Z M150 92 L170 178 L150 184 L138 104Z" fill="${oc2}"/>`;
+  g+=`<path d="M84 90 Q120 74 156 90 L160 236 Q120 244 80 236Z" fill="${oc2}"/><line x1="120" y1="84" x2="120" y2="240" stroke="rgba(255,255,255,.35)" stroke-width="2"/>`;
   g+=`<g stroke="rgba(0,0,0,.28)" stroke-width="2" fill="none">${[118,146,174,202,226].map(y=>`<path d="M82 ${y} Q120 ${y+6} 158 ${y}"/>`).join('')}</g>`;
  }else if(o.outer){
   const len={cardigan:194,jacket:200,trench:256,coat:246}[o.outer];
-  g+=`<path d="M91 92 L73 177 L88 181 L102 104Z M149 92 L167 177 L152 181 L138 104Z" fill="${oc}"/>`;
-  g+=`<path d="M90 91 L111 88 L113 ${len} L87 ${len}Z M150 91 L129 88 L127 ${len} L153 ${len}Z" fill="${oc}"/>`;
+  g+=`<path d="M91 92 L73 177 L88 181 L102 104Z M149 92 L167 177 L152 181 L138 104Z" fill="${oc2}"/>`;
+  g+=`<path d="M90 91 L111 88 L113 ${len} L87 ${len}Z M150 91 L129 88 L127 ${len} L153 ${len}Z" fill="${oc2}"/>`;
   if(o.outer!=='cardigan')g+=`<path d="M111 88 L102 112 L112 120Z M129 88 L138 112 L128 120Z" fill="rgba(0,0,0,.18)"/>`;
   if(o.outer==='trench')g+=`<rect x="86" y="170" width="68" height="8" fill="#a5864f"/>`;
  }
@@ -231,7 +245,7 @@ function summarize(d){
   const mx=k=>Math.max(...A[k].slice(ao+7,ao+22).filter(v=>v!=null));pmv=pmGrade(mx('pm10'),mx('pm2_5'))}}
  const snow=wetCode!=null&&skyOf(wetCode)==='snow';
  const wp=wind>=7?2:wind>=5?1:0;
- return {am,pm,eve,wp,rep:.35*am+.65*pm-wp,pop,code,wind,pmv,rh,uv:d.w.daily.uv_index_max?.[day]??0,
+ return {am,pm,eve,wp,rep:.5*am+.5*pm-wp,pop,code,wind,pmv,rh,uv:d.w.daily.uv_index_max?.[day]??0,
   hi:d.w.daily.temperature_2m_max[day],lo:d.w.daily.temperature_2m_min[day],
   rain:pop>=50||(wetCode!=null&&pop>=30),snow,hours:[6,9,12,15,18,21].map(h=>({h,t:H.temperature_2m[o+h],c:H.weather_code[o+h],p:H.precipitation_probability[o+h]}))};
 }
@@ -240,7 +254,9 @@ function outfit(m,W){
  const T=TYPES[m.type]||TYPES.man,off=T.off+(SENS[m.sens]||SENS.normal).off;
  const f=W.rep+off,fAm=W.am+off-W.wp,fPm=W.pm+off,b=band(f),bi=B.indexOf(b);
  const colder=B.indexOf(band(fAm))-bi,warmer=bi-B.indexOf(band(fPm));
- const wear=[...(T.kid?b.k:b.a)];
+ const mine=b.lv&&m.outs&&m.outs[b.lv-1]&&m.outs[b.lv-1].trim();
+ const outName=mine||(T.kid?b.kout:b.ao);
+ const wear=[...(outName?[outName]:[]),...(T.kid?b.k:b.a)];
  const bring=[];let tip='';
  const young=m.type==='child'||m.type==='baby';
  if(W.rain||W.snow){if(young)bring.push('우비','장화');else bring.push('우산');}
@@ -258,8 +274,8 @@ function outfit(m,W){
  else if(warmer>=1&&fPm-f>=3)tip=`낮엔 ${Math.round(fPm)}°까지 올라가요. ${T.kid?'겉옷을 벗기 쉽게 입혀':'안에 얇게 입고 겉옷은 벗을 수 있게 하'}세요.`;
  else if(W.eve+off<f-5)tip=`저녁엔 ${Math.round(W.eve+off)}°로 쌀쌀해져요. 늦게 들어오면 겉옷을 챙기세요.`;
  else if(m.type==='baby'&&f<12)tip='유모차엔 담요나 방풍 커버를 씌워 주세요.';
- return {b,f,wear,bring:[...new Set(bring)].filter(x=>!wear.includes(x)),tip,
-  fig:{kid:T.kid,hair:T.hair,top:b.top,outer:T.kid?b.ko:b.outer,bot:b.bot,boots:f<=4||W.snow||(young&&W.rain),rainboots:young&&W.rain,
+ return {b,f,wear,mine:!!mine,bring:[...new Set(bring)].filter(x=>!wear.includes(x)),tip,
+  fig:{kid:T.kid,hair:T.hair,top:b.top,outer:outName?(mine?shape(outName):b.outer||shape(outName)):null,oc:outName?tint(outName):null,bot:b.bot,boots:f<=4||W.snow||(young&&W.rain),rainboots:young&&W.rain,
    scarf:fAm<=3&&!T.kid,gloves:fAm<=-2,beanie:fAm<=-5||(T.kid&&fAm<=-2),umbrella:!young&&(W.rain||W.snow),raincoat:young&&W.rain,
    mask:W.pmv&&W.pmv.g>=2,cap:!W.rain&&W.uv>=6&&fPm>=22}};
 }
@@ -290,8 +306,8 @@ function render(){
  $('cards').innerHTML=outs.length?outs.map(({m,r})=>`<article class="card" style="--c:${r.b.c}">
    <div class="fig"><svg viewBox="40 -20 160 330" preserveAspectRatio="xMidYMax meet">${figure(r.fig)}</svg></div>
    <div class="info">
-    <div class="who"><b>${esc(m.name)}</b><small>${esc(TYPES[m.type]?.l||'')} · 옷차림 기준 ${Math.round(r.f)}°</small></div>
-    <div class="chips">${r.wear.map(x=>`<span>${esc(x)}</span>`).join('')}</div>
+    <div class="who"><b>${esc(m.name)}</b><small>${esc(TYPES[m.type]?.l||'')} · ${esc(r.b.l)} · 기준 ${Math.round(r.f)}°</small></div>
+    <div class="chips">${r.wear.map((x,i)=>`<span${i===0&&r.mine?' class="mine"':''}>${esc(x)}</span>`).join('')}</div>
     ${r.bring.length?`<div class="chips">${r.bring.map(x=>`<span class="alt">+ ${esc(x)}</span>`).join('')}</div>`:''}
     ${r.tip?`<p class="tip">${esc(r.tip)}</p>`:''}
    </div></article>`).join(''):'<div class="empty">가족 편집에서 사람을 추가하세요.</div>';
@@ -353,13 +369,18 @@ function openFamily(){
  let draft=family.map(m=>({...m}));
  const opts=(obj,v)=>Object.entries(obj).map(([k,x])=>`<option value="${k}"${k===v?' selected':''}>${x.l}</option>`).join('');
  const draw=()=>{
-  $('sheet').innerHTML=`<h2>우리 가족</h2><p>나이대와 더위·추위 타는 정도에 맞춰 옷차림이 달라져요.</p>
+  $('sheet').innerHTML=`<h2>우리 가족</h2><p>나이대와 더위·추위 타는 정도에 맞춰 옷차림이 달라져요. 추운 날 입을 겉옷은 사람마다 직접 정할 수 있어요.</p>
    ${draft.map((m,i)=>`<div class="m" data-i="${i}"><input class="nm" data-k="name" value="${esc(m.name)}" aria-label="이름" maxlength="10">
     <button class="del" data-del="${i}">삭제</button>
-    <select data-k="type" aria-label="나이대">${opts(TYPES,m.type)}</select><select data-k="sens" aria-label="체질">${opts(SENS,m.sens)}</select></div>`).join('')}
+    <select data-k="type" aria-label="나이대">${opts(TYPES,m.type)}</select><select data-k="sens" aria-label="체질">${opts(SENS,m.sens)}</select>
+    <details class="outs"${(m.outs||[]).some(Boolean)?' open':''}><summary>추울 때 입을 겉옷 정하기</summary>
+     ${[1,2,3,4].map(l=>`<label>${LV[l]}<input data-o="${l-1}" value="${esc((m.outs||[])[l-1]||'')}" placeholder="비워 두면 자동 추천" maxlength="20"></label>`).join('')}
+    </details></div>`).join('')}
    <button class="btn" id="add" style="width:100%">+ 가족 추가</button>
    <div class="row2"><button class="btn" id="cancel">취소</button><button class="btn pri" id="ok">저장</button></div>`;
-  $('sheet').oninput=e=>{const r=e.target.closest('.m');if(r&&e.target.dataset.k)draft[r.dataset.i][e.target.dataset.k]=e.target.value};
+  $('sheet').oninput=e=>{const r=e.target.closest('.m');if(!r)return;const m=draft[r.dataset.i];
+   if(e.target.dataset.k)m[e.target.dataset.k]=e.target.value;
+   if(e.target.dataset.o!=null){m.outs=[...(m.outs||['','','',''])];m.outs[+e.target.dataset.o]=e.target.value}};
   $('sheet').onclick=e=>{const d=e.target.dataset.del;if(d!=null){draft.splice(+d,1);draw()}};
   $('add').onclick=()=>{draft.push({name:'아이',type:'child',sens:'normal'});draw()};
   $('cancel').onclick=()=>dlg.close();
